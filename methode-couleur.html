@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP – Code des couleurs (4 et 6 bandes)</title>
+<style>
+  body {
+    margin: 0;
+    background: #0b1224;
+    color: #e5e7eb;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid #1e293b;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(6px);
+  }
+  h1 {
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    background: #1e293b;
+    color: #93c5fd;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1.1fr 1.9fr;
+    gap: 20px;
+    padding: 24px;
+  }
+  .panel {
+    background: linear-gradient(180deg, #0b1427, #0d162b);
+    border: 1px solid #122340;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    padding: 20px;
+  }
+  .panel h2 {
+    color: #93c5fd;
+    border-bottom: 1px solid #1e3a5f;
+    padding-bottom: 6px;
+    margin-top: 0;
+  }
+  .formula {
+    background: #0f1b33;
+    border: 1px solid #1e3a5f;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-family: monospace;
+    color: #a7f3d0;
+  }
+  .res-wrap {
+    text-align: center;
+    margin: 14px 0;
+  }
+  svg { width: 100%; max-width: 500px; }
+  .band { cursor: pointer; transition: filter 0.15s; }
+  .band:hover { filter: brightness(1.3); }
+  .grid { display: grid; gap: 10px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  input, select {
+    background: #0b1c33;
+    border: 1px solid #173155;
+    border-radius: 8px;
+    padding: 8px; color: #e5e7eb; width: 100%;
+  }
+  .result { text-align: center; margin-top: 10px; font-weight: bold; font-size: 16px; }
+  .ok { color: #22c55e; }
+  .bad { color: #f87171; }
+  .alert { color: #facc15; text-align: center; margin-top: 8px; font-size: 14px; }
+  #palette {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-top: 12px;
+  }
+  .color-btn { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .color-box { width: 20px; height: 20px; border: 1px solid #555; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 14px; }
+  th, td { border-bottom: 1px solid #1e293b; padding: 8px; text-align: center; }
+  th { color: #bfdbfe; }
+  tr:hover { background: #1e293b55; }
+
+  /* === Bouton Vérifier === */
+  .btn-check {
+    display: block; margin: 20px auto 10px auto; padding: 10px 20px;
+    background: linear-gradient(90deg, #2563eb, #1d4ed8);
+    color: white; border: none; border-radius: 8px; font-weight: bold;
+    cursor: pointer; transition: background 0.3s, transform 0.2s;
+  }
+  .btn-check:hover { background: linear-gradient(90deg, #1d4ed8, #2563eb); transform: scale(1.03); }
+
+  /* === Compte rendu (style aval) === */
+  .cr-wrap { max-width: 1200px; margin: 32px auto; padding: 0 20px; }
+  .cr-title {
+    color: #93c5fd; font-size: 22px; font-weight: 700; margin: 0 0 12px 0;
+    border-bottom: 1px solid #1e293b; padding-bottom: 8px;
+  }
+  .cr-block {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+    margin: 14px 0; padding: 14px 16px;
+  }
+  .cr-block h3 { margin: 0 0 8px 0; color: #60a5fa; font-size: 18px; }
+  .cr-text { color: #cbd5e1; }
+  .cr-note { color: #94a3b8; font-style: italic; }
+  .cr-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  .cr-table th, .cr-table td { border: 1px solid #334155; padding: 8px; text-align: center; }
+  .cr-table th { background: #1e293b; color: #93c5fd; font-weight: 600; }
+  .cr-table tr:nth-child(even) { background: #0b1224; }
+  .cr-table tr:hover { background: #1e293b55; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TP – Code des couleurs <span class="badge">Cours & Simulation</span></h1>
+</header>
+
+<main>
+  <!-- ======= BLOC GAUCHE : RAPPEL ======= -->
+  <section class="panel">
+    <h2>Rappel théorique</h2>
+    <p>Chaque bande d’une résistance indique un chiffre, un multiplicateur ou une tolérance :</p>
+    <ul>
+      <li><strong>4 bandes :</strong> deux chiffres, un multiplicateur et une tolérance.</li>
+      <li><strong>6 bandes :</strong> trois chiffres, un multiplicateur, une tolérance et un coefficient thermique (TCR).</li>
+    </ul>
+
+    <div class="formula">
+      <strong>Formule 4 bandes :</strong><br>
+      R = (10 × b₁ + b₂) × 10<sup>b₃</sup><br>
+      Tolérance : Or (±5 %), Argent (±10 %), Aucune (±20 %)
+    </div>
+
+    <div class="formula">
+      <strong>Formule 6 bandes :</strong><br>
+      R = (100 × b₁ + 10 × b₂ + b₃) × 10<sup>b₄</sup><br>
+      5ᵉ bande : tolérance, 6ᵉ : coefficient thermique (TCR)
+    </div>
+
+    <h3 style="margin-top:20px;text-align:center;color:#93c5fd">Tableau des couleurs normalisées</h3>
+    <table>
+      <thead>
+        <tr><th>Couleur</th><th>Chiffre</th><th>Multiplicateur</th><th>Tolérance</th><th>TCR (ppm/K)</th></tr>
+      </thead>
+      <tbody id="colorTable"></tbody>
+    </table>
+  </section>
+
+  <!-- ======= BLOC DROIT : SIMULATION ======= -->
+  <section class="panel">
+    <h2>Simulation interactive</h2>
+
+    <div class="grid grid-2">
+      <div>
+        <label for="nbBandes">Nombre de bandes :</label>
+        <select id="nbBandes">
+          <option value="4" selected>4 bandes</option>
+          <option value="6">6 bandes</option>
+        </select>
+      </div>
+      <div>
+        <label>Valeur à vérifier (ex: 4.7k, 220) :</label>
+        <input id="targetR" type="text" placeholder="Entrer une valeur"/>
+      </div>
+    </div>
+
+    <div class="res-wrap">
+      <svg id="resSVG" viewBox="0 0 800 220">
+        <line x1="40" y1="110" x2="190" y2="110" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+        <line x1="610" y1="110" x2="760" y2="110" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+        <rect x="190" y="55" width="420" height="110" rx="28" fill="#e6c39f" stroke="#b08968" stroke-width="4"/>
+        <rect id="b1" class="band" x="225" y="55" width="22" height="110" fill="#333"/>
+        <rect id="b2" class="band" x="270" y="55" width="22" height="110" fill="#333"/>
+        <rect id="b3" class="band" x="315" y="55" width="22" height="110" fill="#333"/>
+        <rect id="b4" class="band" x="360" y="55" width="22" height="110" fill="#d4af37"/>
+      </svg>
+    </div>
+
+    <div id="palette"></div>
+
+    <!-- Bouton de vérification -->
+    <button class="btn-check" onclick="check()">Vérifier la valeur de la résistance</button>
+
+    <div class="alert" id="alertTxt">—</div>
+    <div class="result" id="resultTxt">—</div>
+    <div id="formuleZone" class="formula"></div>
+  </section>
+</main>
+
+<!-- ======= COMPTE RENDU (Code des couleurs des résistances) ======= -->
+<div class="cr-wrap">
+  <h2 class="cr-title">Compte rendu de TP – Code des couleurs des résistances</h2>
+
+  <div class="cr-block">
+    <h3>1. Objectif du TP</h3>
+    <div class="cr-text">
+      Comprendre le code des couleurs des résistances et apprendre à déterminer leur valeur théorique et réelle à partir de leurs bandes de couleur.
+    </div>
+  </div>
+
+  <div class="cr-block">
+    <h3>2. Questions</h3>
+    <div class="cr-text">
+      <ol>
+        <li>Quelle est la différence entre une résistance à 4 bandes et à 6 bandes&nbsp;?</li><br>
+        <li>À quoi sert la bande d’or ou d’argent&nbsp;?</li><br>
+        <li>Que signifie le coefficient thermique (TCR) sur une résistance à 6 bandes&nbsp;?</li><br>
+        <li>Choisissez une résistance à 4 bandes dans le simulateur et notez ses couleurs.</li><br>
+        <li>Calculez sa valeur théorique à partir du code des couleurs.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="cr-block">
+    <h3>3. Tableau – Résistance à 4 bandes</h3>
+    <table class="cr-table">
+      <thead>
+        <tr>
+          <th>Bande 1</th>
+          <th>Bande 2</th>
+          <th>Bande 3 (multiplicateur)</th>
+          <th>Bande 4 (tolérance)</th>
+          <th>Valeur calculée (Ω)</th>
+          <th>Tolérance (%)</th>
+          <th>Valeur réelle (Ω)</th>
+          <th>Vérification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td></td><td></td><td></td><td></td>
+          <td></td><td></td><td></td><td></td>
+        </tr>
+        <tr>
+          <td></td><td></td><td></td><td></td>
+          <td></td><td></td><td></td><td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  
+
+  <div class="cr-block">
+    <h3>5. Conclusion</h3>
+    <div class="cr-text">
+      Résumez les points clés appris dans ce TP&nbsp;: interprétation des codes de couleur, rôle de la tolérance et influence du coefficient thermique (TCR).
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* === Données couleurs === */
+const COLORS = [
+  {n:'Noir',hex:'#000000',d:0,m:1,t:null,tcr:250},
+  {n:'Brun',hex:'#7b3f00',d:1,m:10,t:1,tcr:100},
+  {n:'Rouge',hex:'#cc0000',d:2,m:100,t:2,tcr:50},
+  {n:'Orange',hex:'#ff7f00',d:3,m:1e3,t:null,tcr:15},
+  {n:'Jaune',hex:'#ffd000',d:4,m:1e4,t:null,tcr:25},
+  {n:'Vert',hex:'#00a652',d:5,m:1e5,t:0.5,tcr:20},
+  {n:'Bleu',hex:'#0066cc',d:6,m:1e6,t:0.25,tcr:10},
+  {n:'Violet',hex:'#7c2eb9',d:7,m:1e7,t:0.1,tcr:5},
+  {n:'Gris',hex:'#888',d:8,m:1e8,t:0.05,tcr:1},
+  {n:'Blanc',hex:'#ffffff',d:9,m:1e9,t:null,tcr:null},
+  {n:'Or',hex:'#d4af37',d:null,m:0.1,t:5,tcr:null},
+  {n:'Argent',hex:'#c0c0c0',d:null,m:0.01,t:10,tcr:null},
+  {n:'Aucune',hex:'transparent',d:null,m:null,t:20,tcr:null}
+];
+const byName = COLORS.reduce((a,c)=>{a[c.n.toLowerCase()]=c;return a;},{});
+
+/* État */
+let nb = 4;
+let bands = {b1:'Brun', b2:'Noir', b3:'Rouge', b4:'Or'}; // défaut 4 bandes
+let sel = 'b1';
+
+/* Palette */
+function makePalette(){
+  const pal = document.getElementById('palette'); pal.innerHTML = '';
+  COLORS.forEach(c=>{
+    const div = document.createElement('div');
+    div.className = "color-btn";
+    div.innerHTML = `<div class="color-box" style="background:${c.hex==='transparent'?'#222':c.hex}"></div>${c.n}`;
+    div.onclick = ()=>{
+      bands[sel] = c.n;
+      const fill = (c.hex==='transparent') ? '#333' : c.hex;
+      document.getElementById(sel)?.setAttribute('fill', fill);
+    };
+    pal.appendChild(div);
+  });
+}
+
+/* Sélection d'une bande sur le SVG */
+function enableBandSelection(){
+  document.querySelectorAll('.band').forEach(b=>{
+    b.onclick = ()=>{
+      sel = b.id;
+      document.querySelectorAll('.band').forEach(x=>x.setAttribute('stroke','none'));
+      b.setAttribute('stroke','#06b6d4');
+      b.setAttribute('stroke-width','3');
+    };
+  });
+}
+
+/* Helpers */
+function parseOhm(s){
+  if(!s) return NaN;
+  s = s.toLowerCase().replace(',','.').trim();
+  const m = s.match(/([\d.]+)\s*([km]?)/);
+  if(!m) return NaN;
+  let v = parseFloat(m[1]);
+  if(m[2]==='k') v*=1e3;
+  if(m[2]==='m') v*=1e6;
+  return v;
+}
+function fmt(v){
+  if(v>=1e6) return (v/1e6).toFixed(2)+' MΩ';
+  if(v>=1e3) return (v/1e3).toFixed(2)+' kΩ';
+  return v.toFixed(2)+' Ω';
+}
+
+/* Calcul valeur bande -> R */
+function computeR(){
+  const g = (b)=>byName[bands[b].toLowerCase()];
+  if(nb===4){
+    return (g('b1').d*10 + g('b2').d) * g('b3').m;
+  }else{ // 6 bandes
+    return (g('b1').d*100 + g('b2').d*10 + g('b3').d) * g('b4').m;
+  }
+}
+
+/* Vérification avec tolérance */
+function check(){
+  const v = parseOhm(document.getElementById('targetR').value);
+  const r = computeR();
+  const txt = document.getElementById('resultTxt');
+  const fz  = document.getElementById('formuleZone');
+  const alert = document.getElementById('alertTxt');
+  alert.textContent = '';
+
+  if(isNaN(v) || isNaN(r)){ txt.textContent='—'; fz.textContent=''; return; }
+
+  const tolBandKey = (nb===4) ? 'b4' : 'b5';
+  const tolBand = byName[bands[tolBandKey]?.toLowerCase()]?.t;
+
+  // Règle: en 4 bandes, la dernière DOIT être Or, Argent ou Aucune
+  if(nb===4 && ![5,10,20].includes(tolBand)){
+    alert.textContent = '⚠️ En 4 bandes, la 4ᵉ bande doit être Or, Argent ou Aucune (tolérance).';
+    txt.innerHTML = '<span class="bad">Non valide</span>';
+    fz.textContent = '';
+    return;
+  }
+
+  const Rmin = r*(1 - (tolBand??0)/100);
+  const Rmax = r*(1 + (tolBand??0)/100);
+  const correct = (v>=Rmin && v<=Rmax);
+
+  txt.innerHTML = correct
+    ? `✅ <span class="ok">Correct</span> : ${fmt(r)} ${tolBand!=null?`±${tolBand}%`:''}`
+    : `❌ <span class="bad">Erreur</span> : ${fmt(r)} ${tolBand!=null?`(tolérance ±${tolBand}%)`:''}`;
+
+  fz.innerHTML = (nb===4)
+    ? `R = (10×${byName[bands.b1.toLowerCase()].d} + ${byName[bands.b2.toLowerCase()].d}) × ${byName[bands.b3.toLowerCase()].m}<br>→ R = ${fmt(r)}`
+    : `R = (100×${byName[bands.b1.toLowerCase()].d} + 10×${byName[bands.b2.toLowerCase()].d} + ${byName[bands.b3.toLowerCase()].d}) × ${byName[bands.b4.toLowerCase()].m}<br>→ R = ${fmt(r)}`;
+}
+
+/* Remplir le tableau des couleurs */
+function fillTable(){
+  const t = document.getElementById('colorTable'); t.innerHTML='';
+  COLORS.forEach(c=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td style="text-align:left">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:20px;height:20px;background:${c.hex==='transparent'?'#222':c.hex};border-radius:4px;border:1px solid #555"></div>${c.n}
+        </div>
+      </td>
+      <td>${c.d??'—'}</td>
+      <td>${c.m?('×'+c.m.toExponential().replace('+','')):'—'}</td>
+      <td>${c.t?('±'+c.t+'%'):'—'}</td>
+      <td>${c.tcr??'—'}</td>`;
+    t.appendChild(tr);
+  });
+}
+
+/* Reconstruction du SVG quand on change 4/6 bandes */
+document.getElementById('nbBandes').addEventListener('change', e=>{
+  nb = parseInt(e.target.value,10);
+  const svg = document.getElementById('resSVG');
+  svg.innerHTML = `
+    <line x1="40" y1="110" x2="190" y2="110" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+    <line x1="610" y1="110" x2="760" y2="110" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+    <rect x="190" y="55" width="420" height="110" rx="28" fill="#e6c39f" stroke="#b08968" stroke-width="4"/>
+    <rect id="b1" class="band" x="225" y="55" width="22" height="110" fill="#333"/>
+    <rect id="b2" class="band" x="270" y="55" width="22" height="110" fill="#333"/>
+    <rect id="b3" class="band" x="315" y="55" width="22" height="110" fill="#333"/>
+    <rect id="b4" class="band" x="360" y="55" width="22" height="110" fill="${nb===4 ? '#d4af37' : '#333'}"/>
+    ${nb===6 ? `
+      <rect id="b5" class="band" x="405" y="55" width="22" height="110" fill="#d4af37"/>
+      <rect id="b6" class="band" x="450" y="55" width="22" height="110" fill="#7b3f00"/>
+    ` : ''}
+  `;
+  bands = (nb===4)
+    ? {b1:'Brun',b2:'Noir',b3:'Rouge',b4:'Or'}
+    : {b1:'Brun',b2:'Noir',b3:'Rouge',b4:'Jaune',b5:'Or',b6:'Brun'}; // 6 bandes: b5 tolérance, b6 TCR
+  enableBandSelection();
+});
+
+/* Init */
+makePalette();
+fillTable();
+enableBandSelection();
+</script>
+  <!-- ======= SÉCURITÉ / PROTECTIONS ======= -->
+  <script>
+    // 🚫 Bloquer Ctrl+S, Ctrl+U, Ctrl+Shift+I, F12
+    document.addEventListener('keydown', function(e) {
+      if (
+        (e.ctrlKey && (e.key === 's' || e.key === 'u' || e.key === 'S' || e.key === 'U')) ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') ||
+        e.key === 'F12'
+      ) {
+        e.preventDefault();
+        alert("⚠️ Cette action est désactivée !");
+        return false;
+      }
+    });
+
+    // 🚫 Désactiver clic droit
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      alert("⚠️ L’inspection du code est désactivée !");
+      return false;
+    });
+
+    // 🚫 Empêcher le glisser et la copie
+    document.addEventListener('dragstart', e => e.preventDefault());
+    document.addEventListener('copy', e => {
+      e.preventDefault();
+      alert("⚠️ La copie est désactivée !");
+    });
+
+    // 🚫 Empêcher la sélection de texte
+    document.addEventListener('selectstart', e => e.preventDefault());
+  </script>
+</body>
+</html>
+
+</body>
+</html>

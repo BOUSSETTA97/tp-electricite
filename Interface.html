@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TP Électricité — Accueil</title>
+  <style>
+    :root {
+      --text: #e5e7eb;
+      --accent1: #60a5fa;
+      --accent2: #34d399;
+      --orange: #f59e0b;
+      --orange-light: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Poppins', sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+      position: relative;
+      background: linear-gradient(270deg, #0b1224, #1a1b3a, #0b1224);
+      background-size: 600% 600%;
+      animation: gradientShift 15s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    header h1 {
+      font-size: 26px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    .btn-mail {
+      position: absolute;
+      right: 30px;
+      background: linear-gradient(90deg, var(--orange), var(--orange-light));
+      color: #1e1e1e;
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+
+    .btn-mail:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.8);
+    }
+
+    main {
+      margin-top: 120px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 40px;
+    }
+
+    .grid {
+      display: flex;
+      gap: 50px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      position: relative;
+      width: 270px;
+      height: 240px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      text-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      width: 400%;
+      height: 400%;
+      background: conic-gradient(var(--accent1), var(--accent2), var(--accent1));
+      animation: rotate 8s linear infinite;
+      top: -150%;
+      left: -150%;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -75%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transform: skewX(-20deg);
+      animation: sweep 5s infinite;
+    }
+
+    @keyframes sweep {
+      0% { left: -75%; }
+      50% { left: 125%; }
+      100% { left: 125%; }
+    }
+
+    .card:hover::before {
+      opacity: 0.6;
+    }
+
+    .card:hover {
+      transform: translateY(-10px) scale(1.05);
+      box-shadow: 0 0 30px rgba(96, 165, 250, 0.5);
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+      background: rgba(11, 18, 36, 0.9);
+      border-radius: 18px;
+      padding: 20px;
+      width: 90%;
+      height: 75%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .btn-dl {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 15px;
+      font-size: 14px;
+      color: var(--text);
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      box-shadow: 0 0 15px rgba(96, 165, 250, 0.3);
+      transition: all 0.4s ease;
+      animation: pulse 2.5s infinite ease-in-out;
+    }
+
+    .btn-dl:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 30px rgba(52, 211, 153, 0.7);
+    }
+
+    .btn-entrer {
+      background: linear-gradient(90deg, var(--accent2), var(--accent1));
+      color: #fff;
+      padding: 14px 35px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 0 25px rgba(96, 165, 250, 0.5);
+      transition: all 0.4s ease;
+      animation: pulse 3s infinite ease-in-out;
+    }
+
+    .btn-entrer:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 40px rgba(52, 211, 153, 0.8);
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(96, 165, 250, 0.3); }
+      50% { box-shadow: 0 0 25px rgba(52, 211, 153, 0.7); }
+    }
+
+    @keyframes rotate {
+      to { transform: rotate(360deg); }
+    }
+
+    footer {
+      text-align: center;
+      margin-bottom: 40px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    footer span { color: var(--accent2); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TP Électricité</h1>
+
+    <a class="btn-mail" href="https://forms.gle/rrq1L8TmhrES8VEA9" target="_blank">
+      Soumettre votre compte rendu
+    </a>
+  </header>
+
+  <main>
+    <div class="grid">
+      <div class="card" onclick="window.location.href='amont.html'">
+        <div class="card-content">Montage Amont</div>
+        <a class="btn-dl" href="https://drive.google.com/uc?export=download&id=1-sKDEdNQMA-X3k3QEfmPr7B4PDYJeVWl">
+           Télécharger le polycopié
+        </a>
+      </div>
+
+      <div class="card" onclick="window.location.href='aval.html'">
+        <div class="card-content">Montage Aval</div>
+        <a class="btn-dl" href="https://drive.google.com/uc?export=download&id=1183nDKBonTxvSEzLfagLAwlml54CMdib">
+           Télécharger le polycopié
+        </a>
+      </div>
+
+      <div class="card" onclick="window.location.href='methode-couleur.html'">
+        <div class="card-content">Méthode des Couleurs</div>
+        <a class="btn-dl" href="https://drive.google.com/uc?export=download&id=1s71RpG5pImKugEfi9_74oYB4dDov5qhE">
+           Télécharger le polycopié
+        </a>
+      </div>
+    </div>
+
+    <a class="btn-entrer" href="ss.html">
+       Entrer dans la salle du TP
+    </a>
+  </main>
+
+  <footer>
+    <span>Pr. Ossama EL Abouti, professeur à la Faculté des Sciences et Techniques d’Al Hoceima.</span>
+  </footer>
+
+  <script>
+    document.addEventListener('keydown', function(e) {
+      if (
+        (e.ctrlKey && (e.key === 's' || e.key === 'u' || e.key === 'S' || e.key === 'U')) ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') ||
+        e.key === 'F12'
+      ) {
+        e.preventDefault();
+        alert("⚠️ Cette action est désactivée !");
+        return false;
+      }
+    });
+
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      alert("⚠️ L’inspection du code est désactivée !");
+      return false;
+    });
+
+    document.addEventListener('dragstart', e => e.preventDefault());
+    document.addEventListener('copy', e => {
+      e.preventDefault();
+      alert("⚠️ La copie est désactivée !");
+    });
+  </script>
+</body>
+</html>

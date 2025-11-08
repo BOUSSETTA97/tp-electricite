@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TP — Quiz de pré-simulation (FSTH)</title>
+  <style>
+    :root{
+      --bg1:#0b1224;
+      --bg2:#0f172a;
+      --accent1:#60a5fa;
+      --accent2:#34d399;
+      --text:#e5e7eb;
+      --muted:#93a3b8;
+      --ring:rgba(96,165,250,0.25);
+      --warning:#f97316;
+      --good:#22c55e;
+      --bad:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, ui-sans-serif, system-ui;
+      color:var(--text);
+      background:linear-gradient(180deg,var(--bg1),var(--bg2));
+      background-attachment:fixed;
+    }
+    header{text-align:center;padding:20px 0;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.08);}
+    h1{margin:0;font-size:26px;background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .attention{
+      background:rgba(249,115,22,0.15);
+      color:#fdba74;
+      border:1px solid rgba(249,115,22,0.3);
+      border-radius:10px;
+      padding:10px 15px;
+      margin:10px auto;
+      max-width:700px;
+      font-weight:500;
+      font-size:15px;
+      animation:blink 3s infinite;
+    }
+    @keyframes blink{
+      0%,100%{box-shadow:0 0 10px rgba(249,115,22,0.3);}
+      50%{box-shadow:0 0 25px rgba(249,115,22,0.6);}
+    }
+
+    main{max-width:1100px;margin:30px auto;padding:20px;display:grid;gap:20px;}
+    .quiz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;}
+
+    .card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:18px;box-shadow:0 6px 14px rgba(0,0,0,0.4);transition:transform 0.2s ease;}
+    .card:hover{transform:translateY(-4px)}
+
+    .opt{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin:6px 0;
+      padding:6px 8px;
+      border-radius:8px;
+      background:rgba(255,255,255,0.03);
+      border:1px solid rgba(255,255,255,0.06);
+      transition:all 0.3s ease;
+      cursor:pointer;
+    }
+    .opt:hover{border-color:var(--ring);box-shadow:0 0 0 2px var(--ring);}
+    input[type="radio"]{
+      appearance:none;
+      -webkit-appearance:none;
+      width:18px;height:18px;
+      border:2px solid var(--muted);
+      border-radius:50%;
+      display:inline-block;
+      position:relative;
+      transition:all 0.25s ease;
+      cursor:pointer;
+      background:transparent;
+    }
+    input[type="radio"]:checked{
+      border-color:var(--accent1);
+      box-shadow:0 0 6px var(--accent1);
+    }
+    input[type="radio"]::before{
+      content:"";
+      position:absolute;
+      top:50%;left:50%;
+      transform:translate(-50%,-50%) scale(0);
+      width:8px;height:8px;
+      background:var(--accent1);
+      border-radius:50%;
+      transition:transform 0.2s ease, background 0.2s ease;
+    }
+    input[type="radio"]:checked::before{
+      transform:translate(-50%,-50%) scale(1);
+    }
+
+    .good input[type="radio"]:checked{
+      border-color:var(--good);
+      box-shadow:0 0 8px var(--good);
+    }
+    .good input[type="radio"]:checked::before{
+      background:var(--good);
+    }
+    .bad input[type="radio"]:checked{
+      border-color:var(--bad);
+      box-shadow:0 0 8px var(--bad);
+    }
+    .bad input[type="radio"]:checked::before{
+      background:var(--bad);
+    }
+
+    .actions{text-align:center;margin-top:20px;}
+    .btn{padding:10px 18px;border-radius:10px;font-weight:600;cursor:pointer;border:0;}
+    .btn-primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#0f172a;}
+    .btn-ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.1)}
+
+    .result{text-align:center;margin-top:20px;display:none;}
+    .pill{display:inline-block;margin:5px;padding:6px 10px;border-radius:999px;font-size:14px;}
+    .pill-ok{background:rgba(34,197,94,0.15);color:#a7f3d0;}
+    .pill-ko{background:rgba(239,68,68,0.15);color:#fecaca;}
+
+    .explain{display:none;margin-top:20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:15px;}
+
+    .next-section{text-align:center;margin-top:40px;display:none;animation:fadeUp 1s ease-in-out forwards;}
+    @keyframes fadeUp{
+      from{opacity:0;transform:translateY(20px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+
+    #goNext{
+      background:linear-gradient(90deg,#f97316,#fb923c);
+      color:#fff;
+      font-size:20px;
+      padding:18px 40px;
+      border-radius:14px;
+      border:none;
+      cursor:pointer;
+      box-shadow:0 0 25px rgba(249,115,22,0.4);
+      transition:transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    #goNext:hover{
+      transform:scale(1.08);
+      box-shadow:0 0 40px rgba(249,115,22,0.7);
+    }
+
+    footer{text-align:center;margin:30px 0;color:rgba(255,255,255,0.6)}
+    footer span{color:var(--accent2)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TP Électricité — Quiz de pré-simulation</h1>
+    <p>Avant de commencer la simulation, répondez à ces 12 questions fondamentales.</p>
+    <div class="attention">⚠️ Attention : Pour accéder à la simulation du TP, vous devez obtenir <strong>au moins 8 réponses correctes</strong>.</div>
+  </header>
+
+  <main>
+    <div class="quiz-grid" id="quizGrid"></div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="check">Vérifier mes réponses</button>
+      <button class="btn btn-ghost" id="reset">Tout effacer</button>
+    </div>
+
+    <div class="result" id="result">
+      <span class="pill pill-ok" id="scorePill"></span>
+      <span class="pill pill-ko" id="statusPill"></span>
+    </div>
+
+    <div class="explain" id="explanations"></div>
+
+    <div class="next-section" id="nextSection">
+      <button id="goNext">Passer à la simulation →</button>
+    </div>
+  </main>
+
+  <footer>
+     <span>Pr. Ossama EL abouti, professeur à la Faculté des Sciences et Techniques d’Al Hoceima.</span>
+  </footer>
+
+  <script>
+    const quizGrid=document.getElementById('quizGrid');
+    const data=[
+      {id:'q0',q:"Quelle est la définition d'une résistance électrique ?",opts:["Un composant qui facilite le passage du courant.","Un composant qui s’oppose au passage du courant électrique.","Un appareil qui stocke de l’énergie électrique."],ans:'b'},
+      {id:'q00',q:"Quelle est l’importance de la résistance dans un circuit ?",opts:["Elle contrôle et limite le courant qui circule.","Elle augmente la tension dans le circuit.","Elle convertit la tension en énergie magnétique."],ans:'a'},
+      {id:'q1',q:"Comment branche-t-on un ampèremètre ?",opts:["En parallèle sur le dipôle.","En série dans le circuit.","Indifféremment."],ans:'b'},
+      {id:'q2',q:"Comment branche-t-on un voltmètre ?",opts:["En série dans le circuit.","En parallèle aux bornes du dipôle.","En série avec le générateur."],ans:'b'},
+      {id:'q3',q:"Pourquoi l’ampèremètre doit avoir une faible résistance interne ?",opts:["Pour ne pas modifier le courant mesuré.","Pour augmenter la tension.","Pour décharger le générateur."],ans:'a'},
+      {id:'q4',q:"Pourquoi le voltmètre doit avoir une grande résistance interne ?",opts:["Pour ne pas influencer le courant du circuit.","Pour limiter la puissance.","Pour détecter les tensions variables."],ans:'a'},
+      {id:'q5',q:"Quelle est la formule de la loi d’Ohm ?",opts:["R = I / U","R = U / I","R = U × I"],ans:'b'},
+      {id:'q6',q:"L’unité SI de la résistance est :",opts:["Le farad (F)","L’ohm (Ω)","Le henry (H)"],ans:'b'},
+      {id:'q7',q:"Que fait un générateur de tension ?",opts:["Il maintient une différence de potentiel constante.","Il impose une intensité fixe.","Il stocke de l’énergie sans fournir de courant."],ans:'a'},
+      {id:'q8',q:"Si deux résistances sont en série, leur résistance équivalente :",opts:["Est la somme de leurs résistances.","Est plus petite que chacune.","Ne change pas."],ans:'a'},
+      {id:'q9',q:"Si deux résistances sont en parallèle, leur résistance équivalente :",opts:["Est plus grande que chacune.","Est plus petite que chacune.","Est égale à la moyenne."],ans:'b'},
+      {id:'q10',q:"Que mesure un voltmètre ?",opts:["Le courant dans le circuit.","La tension entre deux points.","La puissance dissipée."],ans:'b'}
+    ];
+
+    const why={
+      q0:"Une résistance s’oppose au passage du courant électrique en transformant une partie de l’énergie en chaleur.",
+      q00:"Elle limite le courant pour protéger les composants et contrôler la répartition d’énergie.",
+      q1:"L’ampèremètre se branche en série pour mesurer le courant traversant le circuit.",
+      q2:"Le voltmètre se branche en parallèle pour mesurer la différence de potentiel.",
+      q3:"Une faible résistance interne évite de perturber le courant.",
+      q4:"Une grande résistance interne évite que le voltmètre consomme du courant.",
+      q5:"Loi d’Ohm : R = U / I.",
+      q6:"L’unité SI de la résistance est l’ohm (Ω).",
+      q7:"Le générateur maintient une tension constante entre ses bornes.",
+      q8:"En série, les résistances s’additionnent : R = R1 + R2.",
+      q9:"En parallèle, la résistance équivalente est plus petite : 1/R = 1/R1 + 1/R2.",
+      q10:"Le voltmètre mesure la tension entre deux points du circuit."
+    };
+
+    quizGrid.innerHTML=data.map((d,i)=>`
+      <div class='card q' id='${d.id}'>
+        <strong>${i+1}) ${d.q}</strong>
+        ${d.opts.map((o,j)=>`<label class='opt'><input type='radio' name='${d.id}' value='${String.fromCharCode(97+j)}'> ${o}</label>`).join('')}
+      </div>`).join('');
+
+    const checkBtn=document.getElementById('check');
+    const resetBtn=document.getElementById('reset');
+    const result=document.getElementById('result');
+    const scorePill=document.getElementById('scorePill');
+    const statusPill=document.getElementById('statusPill');
+    const explanations=document.getElementById('explanations');
+    const nextSection=document.getElementById('nextSection');
+    const goNext=document.getElementById('goNext');
+
+    checkBtn.addEventListener('click',()=>{
+      let score=0;let html="<h3>Explications :</h3>";
+      data.forEach(d=>{
+        const sel=document.querySelector(`input[name=${d.id}]:checked`);
+        const card=document.getElementById(d.id);
+        card.querySelectorAll('.opt').forEach(opt=>opt.classList.remove('good','bad'));
+        if(sel){
+          if(sel.value===d.ans){
+            score++;
+            sel.closest('.opt').classList.add('good');
+          } else {
+            sel.closest('.opt').classList.add('bad');
+          }
+        }
+        html+=`<p><strong>${d.q}</strong> : ${(sel&&sel.value===d.ans)?'✔️ Correct':'❌ Incorrect'} — ${why[d.id]}</p>`;
+      });
+      result.style.display='block';
+      scorePill.textContent=`Score : ${score}/12`;
+      statusPill.textContent=score>=8?'Réussi ✅':'À retravailler ❌';
+      explanations.style.display='block';
+      explanations.innerHTML=html;
+      if(score>=8){nextSection.style.display='block';}
+    });
+
+    resetBtn.addEventListener('click',()=>{
+      document.querySelectorAll('input[type=radio]').forEach(i=>i.checked=false);
+      document.querySelectorAll('.opt').forEach(opt=>opt.classList.remove('good','bad'));
+      result.style.display='none';
+      explanations.style.display='none';
+      nextSection.style.display='none';
+    });
+
+    goNext.addEventListener('click',()=>window.location.href='interface.html');
+
+    // 🚫 Désactivation des raccourcis et clic droit
+    document.addEventListener('keydown', function(e) {
+      if (
+        (e.ctrlKey && (e.key === 's' || e.key === 'u' || e.key === 'S' || e.key === 'U')) ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') ||
+        e.key === 'F12'
+      ) {
+        e.preventDefault();
+        alert("⚠️ Cette action est désactivée !");
+        return false;
+      }
+    });
+
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      alert("⚠️ L’inspection du code est désactivée !");
+      return false;
+    });
+
+    document.addEventListener('dragstart', e => e.preventDefault());
+    document.addEventListener('copy', e => {
+      e.preventDefault();
+      alert("⚠️ La copie est désactivée !");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TP – Mesure d'une résistance par la méthode volt-ampère (montage amont)</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --muted:#1f2937;
+      --text:#e5e7eb;
+      --accent:#06b6d4;
+      --accent2:#22c55e;
+      --danger:#ef4444;
+      --warn:#f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b1224,#0a1120 60%,#09101d);color:var(--text);font:15px/1.4 system-ui,Segoe UI,Roboto,Arial}
+    header{padding:22px 28px;border-bottom:1px solid #0b1a2f;background:rgba(255,255,255,.02);backdrop-filter: blur(6px);position:sticky;top:0;z-index:5}
+    h1{margin:0;font-size:22px;letter-spacing:.3px;display:flex;gap:10px;align-items:center}
+    h1 .badge{font-size:12px;background:#0b1a2f;padding:4px 8px;border-radius:999px;border:1px solid #163059}
+
+    .layout{display:grid;grid-template-columns: 1.2fr .9fr;gap:22px;padding:22px}
+    .panel{background:linear-gradient(180deg,#0b1427,#0d162b);border:1px solid #122340;border-radius:var(--radius);box-shadow:var(--shadow)}
+    .panel h2{margin:0;padding:16px 18px;border-bottom:1px solid #0d213a;font-size:16px;color:#dbeafe;letter-spacing:.2px}
+    .panel .content{padding:16px}
+
+    .rig{display:grid;grid-template-columns: 260px 1fr;gap:18px}
+
+    .generator{padding:14px;background:linear-gradient(180deg,#0e1a2f,#0c182b);border:1px solid #132742;border-radius:16px}
+    .gen-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .gen-title{font-weight:600}
+    .gen-state{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #24426f;background:#0b1e36}
+    .gen-display{display:flex;gap:8px;align-items:baseline;margin:6px 0 10px}
+    .gen-display .value{font:700 28px/1 monospace}
+    .gen-ctrls{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{appearance:none;border:1px solid #23466f;background:#0c2038;color:#e6f1ff;border-radius:12px;padding:10px 12px;cursor:pointer;transition:.18s;box-shadow: inset 0 -3px 0 rgba(255,255,255,.04)}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{border-color:#0b4c66;background:#06394a}
+    .btn.danger{border-color:#742a2a;background:#3a0d11}
+    .btn.small{padding:8px 10px;border-radius:10px}
+    .row{display:flex;gap:10px;align-items:center;margin-top:10px}
+
+    .meters{display:grid;grid-template-columns: 1fr 1fr;gap:16px}
+    .meter{padding:12px;background:linear-gradient(180deg,#101b2d,#0d1829);border:1px solid #132a46;border-radius:16px}
+    .meter-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .calib{display:flex;gap:6px;flex-wrap:wrap}
+    .toggle{display:inline-flex;gap:6px;padding:4px;border:1px solid #24426f;background:#0b1e36;border-radius:12px}
+    .toggle input{display:none}
+    .toggle label{padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+    .toggle input:checked + label{background:#0e2b4a;border-color:#1d5a8a}
+
+    /* Analog gauge (SVG) */
+    .gauge-wrap{position:relative;height:180px}
+    .gauge{width:100%;height:180px;display:block}
+    /* IMPORTANT : garder l'origine au centre mécanique du cadran */
+    .needle{transform-origin:100px 100px; transition: transform .35s cubic-bezier(.25,.8,.25,1)}
+    .lcd{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:#05101b;border:1px solid #0f233a;border-radius:10px;padding:6px 10px;font:700 16px/1 monospace;color:#d1f8ff;min-width:120px;text-align:center}
+    .warning{text-align:center;font-size:14px;color:#facc15;margin-top:8px;min-height:20px}
+
+    /* Results */
+    .grid{display:grid;grid-template-columns: repeat(2, minmax(0,1fr));gap:10px}
+    .card{background:linear-gradient(180deg,#0d1a2e,#0a1526);border:1px solid #122943;border-radius:14px;padding:12px}
+    .strong{font-weight:700}
+    .muted{opacity:.8}
+    .success{color:#9ef7c2}
+    .warn{color:#ffd27a}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px dashed #1e3556;padding:8px 6px;text-align:left}
+    th{color:#bfdbfe}
+
+    .footer{padding:14px 18px;border-top:1px solid #0d213a;font-size:13px;color:#c7d2fe}
+    .kbd{background:#0c1c2f;border:1px solid #1e3556;border-bottom-width:2px;border-radius:6px;padding:2px 6px;font-family:monospace}
+
+    /* === Wiring screen (INCHANGÉ) === */
+    .steps{display:flex;gap:8px;padding:14px 22px}
+    .step{padding:8px 12px;border:1px solid #173155;background:#0b1c33;border-radius:999px;font-size:13px;opacity:.7}
+    .step.active{opacity:1;outline:1px solid #2a75c8}
+    .wiring-panel{margin:0 22px 8px;background:linear-gradient(180deg,#0b1427,#0d162b);border:1px solid #122340;border-radius:var(--radius);box-shadow:var(--shadow)}
+    .wiring-panel h2{margin:0;padding:16px 18px;border-bottom:1px solid #0d213a;font-size:16px;color:#dbeafe}
+    .wiring{display:grid;grid-template-columns: 1.1fr .9fr;gap:18px;padding:16px}
+    .bench{position:relative;background:#0b1a2f;border:1px solid #122943;border-radius:16px;min-height:340px;overflow:hidden}
+    .device{position:absolute;background:#0e1c33;border:1px solid #163456;border-radius:12px;padding:8px 10px;box-shadow:var(--shadow)}
+    .device h4{margin:0 0 6px 0;font-size:13px;color:#cde4ff}
+    .term{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #123455;background:#0c1f38;cursor:pointer;transition:all 0.2s ease}
+    .term.plus{border-color:#2aa7ff}
+    .term.minus{border-color:#ff6b6b}
+    .term.resistor{border-color:#9c7cff;background:#e0d6ff} /* Neutral color for resistor terminals */
+    .term:hover{filter:brightness(1.2);transform:scale(1.2)}
+    .wireboard{position:absolute;inset:0}
+    .wireboard svg{width:100%;height:100%}
+    .legend{font-size:13px;color:#cbd5e1}
+    .legend ul{margin:8px 0 0 18px}
+    .connection-point {position: absolute;width: 8px;height: 8px;border-radius: 50%;background-color: #28d1ff;border: 2px solid #000;z-index: 10;pointer-events: none;}
+    
+    /* Device symbols */
+    .device-symbol {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      font-weight: bold;
+      color: rgba(255, 255, 255, 0.7);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+    
+    /* New resistor toggle styling */
+    .resistor-toggle {
+      display: flex;
+      gap: 12px;
+      margin: 12px 0;
+      padding: 12px;
+      background: rgba(11, 28, 51, 0.6);
+      border-radius: 12px;
+      border: 1px solid #1e3556;
+    }
+    .resistor-option {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    .resistor-option.active {
+      border-color: var(--accent);
+      background: rgba(6, 182, 212, 0.1);
+    }
+    .resistor-option:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .resistor-value {
+      font-weight: bold;
+      font-size: 18px;
+      margin-top: 4px;
+    }
+    
+    /* Report section styling */
+    .report-section {
+      margin-top: 22px;
+      padding: 22px;
+    }
+    .report-section h2 {
+      margin: 0 0 16px 0;
+      padding: 0;
+      font-size: 20px;
+      color: var(--accent);
+      border-bottom: 1px solid #1e3556;
+      padding-bottom: 8px;
+    }
+    .report-question {
+      margin-bottom: 24px;
+    }
+    .report-question h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: #dbeafe;
+    }
+    .report-answer {
+      min-height: 60px;
+      background: rgba(11, 28, 51, 0.4);
+      border: 1px solid #1e3556;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .measurement-table {
+      width: 100%;
+      margin: 12px 0;
+      border-collapse: collapse;
+    }
+    .measurement-table th,
+    .measurement-table td {
+      border: 1px solid #1e3556;
+      padding: 8px;
+      text-align: center;
+    }
+    .measurement-table th {
+      background: rgba(11, 28, 51, 0.6);
+      color: #bfdbfe;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TP – Montage amont <span class="badge">méthode volt-ampère</span></h1>
+  </header>
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step active" id="step1Tag">Étape 1 · Câblage</div>
+    <div class="step" id="step2Tag">Étape 2 · Simulation</div>
+    <div class="step" id="step3Tag">Étape 3 · Exploitation</div>
+  </div>
+
+  <!-- ======= ÉTAPE 1 — CÂBLAGE (CORRECTED FOR NON-POLARIZED RESISTOR) ======= -->
+  <section class="wiring-panel" id="wiringPanel">
+    <h2>Étape 1 – Câblage interactif </h2>
+    <div class="wiring">
+      <div class="bench" id="bench">
+        <!-- SVG wires -->
+        <div class="wireboard"><svg id="wires"></svg></div>
+        <!-- Generator -->
+        <div class="device" style="left:18px;top:26px;width:180px;height:120px">
+          <h4>Générateur</h4>
+          <div class="device-symbol">⚡</div>
+          <div class="term plus"  data-node="G+" title="Bornes + générateur" style="left:148px;top:38px"></div>
+          <div class="term minus" data-node="G-" title="Bornes - générateur" style="left:148px;top:78px"></div>
+        </div>
+        <!-- Ammeter -->
+        <div class="device" style="left:240px;top:34px;width:180px;height:120px">
+          <h4>Ampèremètre</h4>
+          <div class="device-symbol">A</div>
+          <div class="term plus"  data-node="A+" title="Entrée A +" style="left:148px;top:38px"></div>
+          <div class="term minus" data-node="A-" title="Sortie A -" style="left:148px;top:78px"></div>
+        </div>
+        <!-- Resistor - NO POLARITY -->
+        <div class="device" style="left:240px;top:200px;width:180px;height:80px">
+          <h4>Résistance </h4>
+          <div class="device-symbol">Ω</div>
+          <div class="term resistor" data-node="R1" title="Borne R1 (sans polarité)" style="left:-8px;top:30px"></div>
+          <div class="term resistor" data-node="R2" title="Borne R2 (sans polarité)" style="left:172px;top:30px"></div>
+        </div>
+        <!-- Voltmeter -->
+        <div class="device" style="left:18px;top:200px;width:180px;height:120px">
+          <h4>Voltmètre</h4>
+          <div class="device-symbol">V</div>
+          <div class="term plus"  data-node="V+" title="V +" style="left:148px;top:38px"></div>
+          <div class="term minus" data-node="V-" title="V -" style="left:148px;top:78px"></div>
+        </div>
+      </div>
+      <div>
+        <div class="legend">
+          <p><strong>Objectif :</strong> Réaliser le <em>montage amont</em> :</p>
+          <ul>
+            <li>Ampèremètre <strong>en série</strong> dans la branche + du générateur et de la résistance.</li>
+            <li>Voltmètre <strong>en parallèle sur le générateur</strong> (amont).</li>
+          </ul>
+          <p style="margin:8px 0;color:#facc15;font-size:12px;"><strong></strong> </p>
+          <div class="row" style="margin-top:8px;gap:8px">
+            <button class="btn" id="btnUndoWire">Annuler dernier fil</button>
+            <button class="btn" id="btnResetWire">Tout effacer</button>
+            <button class="btn primary" id="btnValidate">Valider le câblage</button>
+          </div>
+          <p id="wireMsg" class="muted" style="margin-top:10px">Clique une borne puis une autre pour tirer un fil.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======= ÉTAPE 2 — SIMULATION ======= -->
+  <main id="simPanel" class="layout" style="pointer-events:none;opacity:.45">
+    <!-- Left: Rig (generator + meters) -->
+    <section class="panel">
+      <h2>Poste de mesure</h2>
+      <div class="content rig">
+        <!-- Generator -->
+        <div class="generator">
+          <div class="gen-head">
+            <div class="gen-title">Générateur CC</div>
+            <div class="gen-state" id="genState">OFF</div>
+          </div>
+          <div class="gen-display">
+            <span class="value" id="genV">0.0</span>
+            <span>V</span>
+          </div>
+          <div class="gen-ctrls">
+            <button class="btn danger" id="btnPower">ON / OFF</button>
+            <button class="btn small" id="btnMinus">− 0,1 V</button>
+            <button class="btn small" id="btnPlus">+ 0,1 V</button>
+            <button class="btn small" id="btnMinus1">− 1 V</button>
+            <button class="btn small" id="btnPlus1">+ 1 V</button>
+            <button class="btn" id="btnZero">Reset</button>
+          </div>
+          <div class="row">
+            <input type="range" id="sliderV" min="0" max="24" step="0.1" value="0" style="width:100%" />
+          </div>
+          <div class="row" style="justify-content:space-between">
+            <div>Limite : <span id="limitV">24.0</span> V</div>
+            <div>Protection courant: <span id="ilim">2.00</span> A</div>
+          </div>
+        </div>
+
+        <!-- Meters -->
+        <div class="meters">
+          <!-- Voltmètre (analog + LCD) -->
+          <div class="meter">
+            <div class="meter-head">
+              <div>Voltmètre (amont)</div>
+              <div class="calib">
+                <div class="toggle" id="vmRange">
+                  <input type="radio" name="vm" id="vm2" value="2" />
+                  <label for="vm2">2 V</label>
+                  <input type="radio" name="vm" id="vm20" value="20" checked />
+                  <label for="vm20">20 V</label>
+                  <input type="radio" name="vm" id="vm200" value="200" />
+                  <label for="vm200">200 V</label>
+                </div>
+              </div>
+            </div>
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 0 200 120" aria-label="Voltmètre">
+                <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1e3a5f" stroke-width="14"/>
+                <g id="vTicks"></g>
+                <g class="needle" id="vNeedle">
+                  <line x1="100" y1="100" x2="180" y2="100" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="100" cy="100" r="5" fill="#e11d48"/>
+                </g>
+                <text x="100" y="112" text-anchor="middle" fill="#9db4d1" font-size="10">Ug mesurée</text>
+              </svg>
+              <div class="lcd" id="vLCD">0.00 V</div>
+            </div>
+            <div class="warning" id="warnMsgV"></div>
+          </div>
+
+          <!-- Ampèremètre (analog + LCD) -->
+          <div class="meter">
+            <div class="meter-head">
+              <div>Ampèremètre</div>
+              <div class="calib">
+                <div class="toggle" id="amRange">
+                  <input type="radio" name="am" id="am20m" value="0.02" />
+                  <label for="am20m">20 mA</label>
+                  <input type="radio" name="am" id="am200m" value="0.2" checked />
+                  <label for="am200m">200 mA</label>
+                  <input type="radio" name="am" id="am2" value="2" />
+                  <label for="am2">2 A</label>
+                </div>
+              </div>
+            </div>
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 0 200 120" aria-label="Ampèremètre">
+                <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1e3a5f" stroke-width="14"/>
+                <g id="aTicks"></g>
+                <g class="needle" id="aNeedle">
+                  <line x1="100" y1="100" x2="180" y2="100" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="100" cy="100" r="5" fill="#10b981"/>
+                </g>
+                <text x="100" y="112" text-anchor="middle" fill="#9db4d1" font-size="10">I mesurée</text>
+              </svg>
+              <div class="lcd" id="aLCD">0.000 A</div>
+            </div>
+            <div class="warning" id="warnMsgA"></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">Raccordement pédagogique: <span class="kbd">(V)</span> en parallèle sur le <span class="kbd">générateur</span> (montage amont), <span class="kbd">(A)</span> en série avec <span class="kbd">R</span>.</div>
+    </section>
+
+    <!-- Right: Instructions + Résultats simples (pas de régression/CSV) -->
+    <section class="panel">
+      <h2>Mesures & Exploitation</h2>
+      <div class="content">
+        <!-- New resistor selection toggle -->
+        <div class="resistor-toggle">
+          <div class="resistor-option active" id="resistor1">
+            <div>Résistance 1</div>
+            <div class="resistor-value">220 Ω</div>
+          </div>
+          <div class="resistor-option" id="resistor2">
+            <div>Résistance 2</div>
+            <div class="resistor-value">1000 Ω</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <div><span class="muted">Résistance vraie</span></div>
+            <div class="strong" id="Rtrue">220.0 Ω</div>
+            <div class="muted">(fixée par l'enseignant)</div>
+          </div>
+          <div class="card">
+            <div><span class="muted">Modèle d'appareils</span></div>
+            <div>R<sub>A</sub> (burden A) : <span id="RA">—</span> Ω</div>
+            <div>R<sub>V</sub> : <span id="RV">—</span> MΩ</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px;gap:12px;flex-wrap:wrap">
+          <button class="btn primary" id="btnMeasure">Mesurer R = U/I</button>
+          <button class="btn" id="btnAdd">Ajouter au tableau</button>
+          <button class="btn" id="btnClear">Effacer mesures</button>
+          <button class="btn" id="btnTeacher">Mode enseignant</button>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="grid">
+            <div>
+              <div class="muted">Tension lue (V)</div>
+              <div class="strong" id="Uread">0.00 V</div>
+            </div>
+            <div>
+              <div class="muted">Courant lu (A)</div>
+              <div class="strong" id="Iread">0.000 A</div>
+            </div>
+          </div>
+          <div class="grid" style="margin-top:8px">
+            <div>
+              <div class="muted">R calculée</div>
+              <div class="strong" id="Rcalc">— Ω</div>
+            </div>
+            <div>
+              <div class="muted">Erreur (vs vraie)</div>
+              <div class="strong" id="Err">— %</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="muted" style="margin-bottom:6px">Tableau de mesures</div>
+          <table id="tbl">
+            <thead>
+              <tr><th>#</th><th>U (V)</th><th>I (A)</th><th>R = U/I (Ω)</th><th>Erreur (%)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="muted" style="margin-bottom:6px">Rappel</div>
+          <ul>
+            <li><strong>Amont</strong> (ici) : le voltmètre mesure la <em>tension du générateur</em> ⇒ surestime R si l'ampèremètre a une résistance interne notable.</li>
+            
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+ <!-- ======= COMPTE RENDU SECTION ======= -->
+<section class="report-section">
+  <h2>Compte rendu de TP – Méthode volt-ampèremétrique (montage amont)</h2>
+  
+  <div class="report-question">
+    <h3>1. Objectif du TP</h3>
+    <div class="report-answer">
+      Décrire en quelques lignes l’objectif principal de cette séance.
+    </div>
+  </div>
+
+  <div class="report-question">
+    <h3>2. Schéma du montage (étape 1)</h3>
+    <div class="report-answer">
+      Après avoir validé le câblage dans la simulation, reproduisez ici le schéma électrique du montage amont.<br>
+      (Vous pouvez le dessiner à la main ou décrire les connexions)
+    </div>
+  </div>
+
+  <div class="report-question">
+    <h3>3. Mesures expérimentales</h3>
+    <div class="report-answer">
+      Effectuez plusieurs mesures avec les deux résistances proposées (220 Ω et 1000 Ω). Remplissez le tableau ci-dessous.
+      
+      <h4>Résistance 1 : R = 220 Ω</h4>
+      <table class="measurement-table">
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Tension (V)</th>
+            <th>Courant (A)</th>
+            <th>R (Ohm)</th>
+            <th>Erreur(%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td>2</td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td>3</td><td></td><td></td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4>Résistance 2 : R = 1000 Ω</h4>
+      <table class="measurement-table">
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Tension (V)</th>
+            <th>Courant (A)</th>
+            <th>R (Ohm)</th>
+            <th>Erreur(%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td>2</td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td>3</td><td></td><td></td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="report-question">
+    <h3>4. Analyse des résultats</h3>
+    <div class="report-answer">
+      a) Pourquoi la valeur mesurée de R est-elle différente de la valeur réelle ?<br><br>
+      b) Que se passe-t-il si le calibre est trop faible ?<br><br>
+      c) En comparant les erreurs, le montage amont est-il mieux adapté aux grandes résistances ou aux petites résistances ?
+    </div>
+  </div>
+
+  <div class="report-question">
+    <h3>5. Conclusion</h3>
+    <div class="report-answer">
+      Résumez ce que vous avez appris grâce à cette simulation. Quels sont les points clés à retenir sur la méthode volt-ampèremétrique et le choix du montage (amont vs aval) ?
+    </div>
+  </div>
+</section>
+
+
+  <!-- ======= SCRIPTS ======= -->
+  <script>
+    // ======================== Paramètres du TP ==========================
+    const R_VALUES = [220, 1000]; // Ω - Two resistor values
+    let currentResistorIndex = 0; // 0 for R1 (220Ω), 1 for R2 (1000Ω)
+
+    // Modèle appareils (simplifié mais crédible)
+    const VM_IMPEDANCE_MOHM = { 2: 10, 20: 10, 200: 10 }; // MΩ (valeur indicative)
+    const AM_BURDEN_OHM = { 0.02: 10, 0.2: 1, 2: 0.05 };  // Ω (valeur indicative)
+
+    // Générateur
+    const GEN_VMAX = 24.0;   // V
+    const I_LIMIT = 2.0;     // A
+
+    // ======================== Éléments UI ==============================
+    const genV = document.getElementById('genV');
+    const genState = document.getElementById('genState');
+    const sliderV = document.getElementById('sliderV');
+    const limitV = document.getElementById('limitV');
+    const ilim = document.getElementById('ilim');
+
+    const vLCD = document.getElementById('vLCD');
+    const aLCD = document.getElementById('aLCD');
+    const vNeedle = document.getElementById('vNeedle');
+    const aNeedle = document.getElementById('aNeedle');
+    const vTicks = document.getElementById('vTicks');
+    const aTicks = document.getElementById('aTicks');
+
+    const warnV = document.getElementById('warnMsgV');
+    const warnA = document.getElementById('warnMsgA');
+
+    const Uread = document.getElementById('Uread');
+    const Iread = document.getElementById('Iread');
+    const Rcalc = document.getElementById('Rcalc');
+    const Err = document.getElementById('Err');
+    const Rtrue = document.getElementById('Rtrue');
+    const RA = document.getElementById('RA');
+    const RV = document.getElementById('RV');
+
+    const tblBody = document.querySelector('#tbl tbody');
+
+    // Buttons
+    const btnPower = document.getElementById('btnPower');
+    const btnMinus = document.getElementById('btnMinus');
+    const btnPlus = document.getElementById('btnPlus');
+    const btnMinus1 = document.getElementById('btnMinus1');
+    const btnPlus1 = document.getElementById('btnPlus1');
+    const btnZero = document.getElementById('btnZero');
+
+    const btnMeasure = document.getElementById('btnMeasure');
+    const btnAdd = document.getElementById('btnAdd');
+    const btnClear = document.getElementById('btnClear');
+    const btnTeacher = document.getElementById('btnTeacher');
+
+    const vmRange = document.getElementById('vmRange');
+    const amRange = document.getElementById('amRange');
+
+    // Resistor toggle elements
+    const resistor1 = document.getElementById('resistor1');
+    const resistor2 = document.getElementById('resistor2');
+
+    // ======================== État Simulation ==========================
+    const state = {
+      on: false,
+      Ug: 0,
+      vmFullScale: 20,    // V
+      amFullScale: 0.2,   // A
+    };
+
+    // ======================== Utilitaires ==============================
+    function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+
+    // Ticks paramétrés par calibre (style “manuel”)
+    const ANGLE_LEFT = 180, ANGLE_RIGHT = 0;
+    function drawTicksByCal(group, fullScale, unit){
+      group.innerHTML = "";
+      const cx=100, cy=100, r=78;
+      // Pas des graduations principales
+      let pas;
+      if(unit==="V"){
+        pas = fullScale<=2 ? 0.2 : (fullScale<=20 ? 2 : 20);
+      }else{ // A
+        pas = fullScale<=0.02 ? 0.002 : (fullScale<=0.2 ? 0.02 : 0.2);
+      }
+      for(let val=0; val<=fullScale+1e-9; val+=pas){
+        const frac = val/fullScale;
+        const deg  = ANGLE_LEFT + (ANGLE_RIGHT-ANGLE_LEFT)*frac;
+        const a = deg*Math.PI/180;
+        const x1 = cx+(r-10)*Math.cos(a);
+        const y1 = cy-(r-10)*Math.sin(a);
+        const x2 = cx+r*Math.cos(a);
+        const y2 = cy-r*Math.sin(a);
+
+        const L=document.createElementNS("http://www.w3.org/2000/svg","line");
+        L.setAttribute("x1",x1);L.setAttribute("y1",y1);
+        L.setAttribute("x2",x2);L.setAttribute("y2",y2);
+        L.setAttribute("stroke","#274d7a");L.setAttribute("stroke-width","2");
+        group.appendChild(L);
+
+        const T=document.createElementNS("http://www.w3.org/2000/svg","text");
+        T.setAttribute("x",cx+(r-24)*Math.cos(a));
+        T.setAttribute("y",cy-(r-24)*Math.sin(a));
+        T.setAttribute("fill","#a9c4e6");
+        T.setAttribute("font-size","10");
+        T.setAttribute("text-anchor","middle");
+        T.textContent = unit==="V" ? (fullScale<=2?val.toFixed(1):val.toFixed(0)) : (fullScale<1?val.toFixed(3):val.toFixed(2));
+        group.appendChild(T);
+
+        // petites graduations
+        if(val<fullScale-1e-9){
+          const nMinor = 5;
+          for(let m=1;m<nMinor;m++){
+            const t2 = (val + m*pas/nMinor)/fullScale;
+            const a2 = (ANGLE_LEFT + (ANGLE_RIGHT-ANGLE_LEFT)*t2)*Math.PI/180;
+            const xm1 = cx + (r-6)*Math.cos(a2);
+            const ym1 = cy - (r-6)*Math.sin(a2);
+            const xm2 = cx + r*Math.cos(a2);
+            const ym2 = cy - r*Math.sin(a2);
+            const minor = document.createElementNS('http://www.w3.org/2000/svg','line');
+            minor.setAttribute('x1',xm1); minor.setAttribute('y1',ym1);
+            minor.setAttribute('x2',xm2); minor.setAttribute('y2',ym2);
+            minor.setAttribute('stroke','#1e3a5f'); minor.setAttribute('stroke-width','1');
+            group.appendChild(minor);
+          }
+        }
+      }
+    }
+
+    function setNeedleManual(el, value, fullScale){
+      const frac = clamp(value/fullScale,0,1);
+      const deg = ANGLE_LEFT + (ANGLE_RIGHT-ANGLE_LEFT)*frac;
+      // Aiguille dessinée vers la droite -> on inverse pour tourner correctement
+      el.style.transform = `rotate(${-deg}deg)`;
+    }
+
+    // ======================== Modèle électrique ========================
+    function currentThroughR(Ug, RA_ohm){
+      const Rtot = R_VALUES[currentResistorIndex] + RA_ohm;
+      let I = Ug / Rtot; // A
+      if(I > I_LIMIT){ I = I_LIMIT; }
+      return I;
+    }
+
+    function measure(){
+      const RAohm = AM_BURDEN_OHM[state.amFullScale];
+      const RVm = VM_IMPEDANCE_MOHM[state.vmFullScale];
+      const Ug = state.on ? state.Ug : 0;
+      const I = state.on ? currentThroughR(Ug, RAohm) : 0;
+      const Uv = Ug; // amont : voltmètre sur générateur
+      return { Ug:Uv, I, RAohm, RVm };
+    }
+
+    // ======================== Mise à jour UI ===========================
+    function refresh(){
+      limitV.textContent = GEN_VMAX.toFixed(1);
+      ilim.textContent = I_LIMIT.toFixed(2);
+      genState.textContent = state.on ? 'ON' : 'OFF';
+      genState.style.color = state.on ? '#9ef7c2' : '#ffd27a';
+
+      sliderV.disabled = !state.on;
+      genV.textContent = (state.on?state.Ug:0).toFixed(1);
+
+      const {Ug, I, RAohm, RVm} = measure();
+
+      // Aiguilles + avertissements de dépassement
+      const vOver = Ug > state.vmFullScale;
+      const aOver = I  > state.amFullScale;
+
+      setNeedleManual(vNeedle, vOver ? state.vmFullScale : Ug, state.vmFullScale);
+      setNeedleManual(aNeedle, aOver ? state.amFullScale : I , state.amFullScale);
+
+      warnV.textContent = vOver ? `⚠️ Tension trop élevée pour le calibre ${state.vmFullScale} V` : '';
+      warnA.textContent = aOver ? `⚠️ Courant trop élevé pour le calibre ${state.amFullScale} A` : '';
+
+      // LCD & lectures
+      vLCD.textContent = `${Ug.toFixed(2)} V`;
+      aLCD.textContent = `${I.toFixed(3)} A`;
+
+      Uread.textContent = `${Ug.toFixed(2)} V`;
+      Iread.textContent = `${I.toFixed(3)} A`;
+
+      Rtrue.textContent = `${R_VALUES[currentResistorIndex].toFixed(1)} Ω`;
+      RA.textContent = `${RAohm.toFixed(3)} Ω`;
+      RV.textContent = `${RVm.toFixed(1)} MΩ`;
+
+      // Graduations liées au calibre choisi
+      drawTicksByCal(vTicks, state.vmFullScale, "V");
+      drawTicksByCal(aTicks, state.amFullScale, "A");
+    }
+
+    function computeOnce(){
+      const {Ug, I} = measure();
+      if(I<=0){
+        Rcalc.textContent = '— Ω';
+        Err.textContent = '— %';
+        Err.className = 'strong';
+        return {R:null,err:null};
+      }
+      const R = Ug / I;
+      const err = 100*(R - R_VALUES[currentResistorIndex])/R_VALUES[currentResistorIndex];
+      Rcalc.textContent = `${R.toFixed(1)} Ω`;
+      Err.textContent   = `${err.toFixed(2)} %`;
+      Err.className = 'strong ' + (Math.abs(err) < 1 ? 'success':'warn');
+      return {R,err};
+    }
+
+    // ======================== Événements ===============================
+    btnPower.addEventListener('click',()=>{
+      state.on = !state.on;
+      if(!state.on){ state.Ug = 0; sliderV.value = 0; }
+      refresh();
+      computeOnce();
+    });
+
+    btnZero.addEventListener('click',()=>{ state.Ug = 0; sliderV.value = 0; refresh(); computeOnce(); });
+    btnMinus.addEventListener('click',()=>{ if(!state.on) return; state.Ug = clamp(state.Ug - 0.1,0,GEN_VMAX); sliderV.value=state.Ug; refresh(); computeOnce(); });
+    btnPlus .addEventListener('click',()=>{ if(!state.on) return; state.Ug = clamp(state.Ug + 0.1,0,GEN_VMAX); sliderV.value=state.Ug; refresh(); computeOnce(); });
+    btnMinus1.addEventListener('click',()=>{ if(!state.on) return; state.Ug = clamp(state.Ug - 1,0,GEN_VMAX); sliderV.value=state.Ug; refresh(); computeOnce(); });
+    btnPlus1 .addEventListener('click',()=>{ if(!state.on) return; state.Ug = clamp(state.Ug + 1,0,GEN_VMAX); sliderV.value=state.Ug; refresh(); computeOnce(); });
+    sliderV.addEventListener('input', e=>{ if(!state.on) return; state.Ug = clamp(parseFloat(e.target.value),0,GEN_VMAX); refresh(); computeOnce(); });
+
+    vmRange.addEventListener('click', e=>{
+      if(e.target && e.target.value){ state.vmFullScale = parseFloat(e.target.value); refresh(); computeOnce(); }
+    });
+    amRange.addEventListener('click', e=>{
+      if(e.target && e.target.value){ state.amFullScale = parseFloat(e.target.value); refresh(); computeOnce(); }
+    });
+
+    btnMeasure.addEventListener('click',()=>{ computeOnce(); });
+
+    let rowId = 1;
+    btnAdd.addEventListener('click',()=>{
+      const {Ug,I} = measure();
+      if(I<=0){return;}
+      const R = Ug/I; const err = 100*(R - R_VALUES[currentResistorIndex])/R_VALUES[currentResistorIndex];
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${rowId++}</td><td>${Ug.toFixed(2)}</td><td>${I.toFixed(3)}</td><td>${R.toFixed(1)}</td><td>${err.toFixed(2)}</td>`;
+      tblBody.appendChild(tr);
+    });
+    btnClear.addEventListener('click',()=>{ tblBody.innerHTML=''; rowId=1; });
+
+    let teacher = true; // affichage actif par défaut
+    btnTeacher.addEventListener('click',()=>{
+      teacher = !teacher;
+      document.querySelectorAll('#Rtrue, #RA, #RV').forEach(el=>{
+        el.parentElement.parentElement.style.opacity = teacher ? 1 : 0.5;
+      });
+    });
+
+    // Resistor toggle functionality
+    resistor1.addEventListener('click', () => {
+      currentResistorIndex = 0;
+      resistor1.classList.add('active');
+      resistor2.classList.remove('active');
+      refresh();
+      computeOnce();
+    });
+
+    resistor2.addEventListener('click', () => {
+      currentResistorIndex = 1;
+      resistor2.classList.add('active');
+      resistor1.classList.remove('active');
+      refresh();
+      computeOnce();
+    });
+
+    document.getElementById('vm20').checked = true;
+    document.getElementById('am200m').checked = true;
+
+    refresh();
+    computeOnce();
+  </script>
+
+  <!-- ======= WIRING LOGIC (CORRECTED FOR NON-POLARIZED RESISTOR) ======= -->
+  <script>
+    // ===================== WIRING LOGIC =====================
+    const svg = document.getElementById('wires');
+    const bench = document.getElementById('bench');
+    const msg = document.getElementById('wireMsg');
+    const step1Tag = document.getElementById('step1Tag');
+    const step2Tag = document.getElementById('step2Tag');
+    const step3Tag = document.getElementById('step3Tag');
+
+    const terms = Array.from(document.querySelectorAll('.term'));
+    const devices = Array.from(document.querySelectorAll('.device'));
+
+    // Centre exact de chaque borne dans le repère du banc
+    const pos = (n) => {
+      const el = terms.find(t => t.dataset.node === n);
+      const benchRect = bench.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const x = elRect.left - benchRect.left + elRect.width / 2;
+      const y = elRect.top - benchRect.top + elRect.height / 2;
+      return { x, y };
+    };
+
+    let pending = null;
+    const wires = []; // {a,b,el}
+
+    function drawWire(a,b){
+      const pa = pos(a), pb = pos(b);
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      const d = `M ${pa.x} ${pa.y} C ${pa.x+60} ${pa.y} ${pb.x-60} ${pb.y} ${pb.x} ${pb.y}`;
+      path.setAttribute('d', d);
+      path.setAttribute('fill','none');
+      path.setAttribute('stroke','#28d1ff');
+      path.setAttribute('stroke-width','3');
+      path.setAttribute('stroke-linecap','round');
+      svg.appendChild(path);
+      wires.push({a,b,el:path});
+      addConnectionPoint(pa.x, pa.y);
+      addConnectionPoint(pb.x, pb.y);
+    }
+
+    function addConnectionPoint(x, y) {
+      const point = document.createElement('div');
+      point.className = 'connection-point';
+      point.style.left = `${x - 4}px`;
+      point.style.top = `${y - 4}px`;
+      bench.appendChild(point);
+    }
+
+    function removeLastWire(){
+      const w = wires.pop();
+      if(w){ svg.removeChild(w.el); }
+    }
+
+    function clearWires(){
+      while(wires.length){ removeLastWire(); }
+      pending = null;
+      const connectionPoints = document.querySelectorAll('.connection-point');
+      connectionPoints.forEach(point => point.remove());
+    }
+
+    terms.forEach(t => {
+      t.addEventListener('click', () => {
+        if(!pending){ 
+          pending = t.dataset.node; 
+          msg.textContent = `Point de départ: ${pending}. Choisis une autre borne.`; 
+          return; 
+        }
+        if(pending === t.dataset.node){ 
+          pending = null; 
+          msg.textContent = 'Clique une borne puis une autre pour tirer un fil.';
+          return; 
+        }
+        drawWire(pending, t.dataset.node);
+        pending = null;
+        msg.textContent = 'Fil ajouté. Clique une autre borne pour continuer.';
+      });
+    });
+
+    document.getElementById('btnUndoWire').onclick = removeLastWire;
+    document.getElementById('btnResetWire').onclick = ()=>{ 
+      clearWires(); 
+      msg.textContent='Tous les fils supprimés.' 
+    };
+
+    function isConnected(a,b){
+      return wires.some(w=> (w.a===a && w.b===b) || (w.a===b && w.b===a));
+    }
+
+    // CORRECTED VALIDATION LOGIC - RESISTOR IS NON-POLARIZED!
+    function validateWiring(){
+      // Check if generator is connected to ammeter
+      const genToAmmeter = isConnected('G+', 'A+') || isConnected('G+', 'A-');
+      
+      // Check if ammeter is connected to resistor (any combination since resistor is non-polarized)
+      const ammeterToResistor = 
+        (isConnected('A+', 'R1') || isConnected('A+', 'R2') || 
+         isConnected('A-', 'R1') || isConnected('A-', 'R2'));
+      
+      // Check if resistor is connected back to generator
+      const resistorToGen = 
+        (isConnected('R1', 'G-') || isConnected('R2', 'G-'));
+      
+      // Check if voltmeter is connected across the generator (must be G+ and G-)
+      const voltmeterAcrossGenerator = 
+        ((isConnected('V+', 'G+') && isConnected('V-', 'G-')) ||
+         (isConnected('V+', 'G-') && isConnected('V-', 'G+')));
+      
+      return genToAmmeter && ammeterToResistor && resistorToGen && voltmeterAcrossGenerator;
+    }
+
+    document.getElementById('btnValidate').onclick = () => {
+      const ok = validateWiring();
+      if(ok){
+        msg.textContent = '✅ Câblage correct ! Tu peux passer à la simulation.';
+        document.getElementById('wiringPanel').style.opacity = 0.9;
+        const sim = document.getElementById('simPanel');
+        sim.style.pointerEvents = 'auto'; sim.style.opacity = 1;
+        step1Tag.classList.remove('active');
+        step2Tag.classList.add('active');
+      }else{
+        msg.textContent = '❌ Câblage incorrect. Astuce: A en série (G+ → A → R → G-) et V en parallèle sur le générateur (V+ et V- connectés aux bornes G+ et G-, dans n\'importe quel ordre).';
+      }
+    };
+
+    function redrawWires(){
+      const saved = wires.map(w=>({a:w.a,b:w.b}));
+      while(wires.length){ removeLastWire(); }
+      saved.forEach(w=> drawWire(w.a,w.b));
+    }
+
+    // Drag & drop devices (stable)
+    let drag = null;
+    devices.forEach(d => {
+      d.addEventListener('mousedown', e => {
+        const r = d.getBoundingClientRect();
+        drag = { el:d, dx:e.clientX - r.left, dy:e.clientY - r.top };
+      });
+    });
+
+    window.addEventListener('mousemove', e => {
+      if(!drag) return;
+      const b = bench.getBoundingClientRect();
+      drag.el.style.left = (e.clientX - b.left - drag.dx) + 'px';
+      drag.el.style.top  = (e.clientY - b.top  - drag.dy) + 'px';
+      redrawWires();
+    });
+
+    window.addEventListener('mouseup', () => { drag = null; });
+
+    // Reposition wires on resize
+    window.addEventListener('resize', redrawWires);
+
+    // Initialize SVG viewBox to match bench dimensions
+    function setSVGViewBox() {
+      const benchRect = bench.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${benchRect.width} ${benchRect.height}`);
+      svg.style.width = '100%';
+      svg.style.height = '100%';
+    }
+
+    // Set initial viewBox and redraw on load
+    window.addEventListener('load', () => {
+      setSVGViewBox();
+      redrawWires();
+    });
+
+    // Also set viewBox on resize
+    window.addEventListener('resize', setSVGViewBox);
+  </script>
+    <!-- ======= SÉCURITÉ / PROTECTIONS ======= -->
+  <script>
+    // 🚫 Bloquer Ctrl+S, Ctrl+U, Ctrl+Shift+I, F12
+    document.addEventListener('keydown', function(e) {
+      if (
+        (e.ctrlKey && (e.key === 's' || e.key === 'u' || e.key === 'S' || e.key === 'U')) ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') ||
+        e.key === 'F12'
+      ) {
+        e.preventDefault();
+        alert("⚠️ Cette action est désactivée !");
+        return false;
+      }
+    });
+
+    // 🚫 Désactiver clic droit
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      alert("⚠️ L’inspection du code est désactivée !");
+      return false;
+    });
+
+    // 🚫 Empêcher le glisser et la copie
+    document.addEventListener('dragstart', e => e.preventDefault());
+    document.addEventListener('copy', e => {
+      e.preventDefault();
+      alert("⚠️ La copie est désactivée !");
+    });
+
+    // 🚫 Empêcher la sélection de texte
+    document.addEventListener('selectstart', e => e.preventDefault());
+  </script>
+</body>
+</html>
+
+</body>
+</html>
